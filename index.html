@@ -5,6 +5,12 @@
 <title>Reversi</title>
 <meta name="claude:search" content="Playable Reversi (Othello) board game. Place black or white discs on an 8 by 8 green board to flip the opponent's discs, against the computer at three levels or with two players on one screen. Bold yellow page with score, legal move hints, undo and new game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6c338">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reversi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
 <style>
 :root{--table:#f6c338;--ink:#17150f;--felt:#0c7d4d;--line:#075435;--red:#e2341d;--white:#fffdf5}
@@ -311,6 +317,7 @@ const Reversi = (() => {
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => state);
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+  if (location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {});
 }
 </script>
 </body>
