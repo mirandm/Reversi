@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reversi</title>
+<meta name="claude:search" content="Playable Reversi (Othello) board game. Place black or white discs on an 8 by 8 green board to flip the opponent's discs, against the computer at three levels or with two players on one screen. Bold yellow page with score, legal move hints, undo and new game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{--table:#f6c338;--ink:#17150f;--felt:#0c7d4d;--line:#075435;--red:#e2341d;--white:#fffdf5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color-scheme:light;background:var(--table);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1160px;min-height:100vh;margin:auto;padding:20px max(16px,3vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:clamp(20px,4vw,56px);align-items:center}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1.05;margin:0 0 16px}
+
+#frame{width:100%;max-width:calc(100vh - 40px);margin:auto;background:var(--ink);border-radius:18px;padding:clamp(8px,1.8vw,20px);box-shadow:0 10px 0 #b98a14}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;background:var(--line);border:2px solid var(--line);touch-action:manipulation}
+#board button{aspect-ratio:1;border:0;border-radius:0;padding:9%;background:var(--felt);position:relative;display:block;width:100%;perspective:300px;-webkit-tap-highlight-color:transparent}
+#board button.legal{cursor:pointer}
+#board button:focus-visible{outline:4px solid var(--table);outline-offset:-4px;z-index:1}
+#board.hints .legal::before{content:"";position:absolute;inset:38%;border-radius:50%;background:#ffffff80}
+@media(hover:hover){#board .legal:hover{background:#12945d}}
+.disc{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .45s}
+.disc.w{transform:rotateY(180deg)}
+.disc i{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 35% 28%,#55524a,#1b1914 60%);box-shadow:0 3px 0 #00000059}
+.disc i+i{transform:rotateY(180deg);background:radial-gradient(circle at 35% 28%,#fff,#e9e4d3 75%)}
+.disc.new{animation:drop .22s ease-out}
+@keyframes drop{from{scale:1.35;opacity:0}}
+#board .last::after{content:"";position:absolute;inset:41%;border-radius:50%;background:var(--red)}
+
+#score{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#score div{border-radius:14px;padding:10px 14px;border:4px solid transparent}
+#score .b{background:var(--ink);color:var(--white)}
+#score .w{background:var(--white)}
+#score .turn{border-color:var(--red)}
+#score b{display:block;font-size:46px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+#status{font-size:18px;font-weight:500;min-height:3em;margin:14px 0 8px}
+label{display:block;font-weight:500;margin-top:10px}
+select,.act{width:100%;min-height:44px;font:500 16px Rubik,system-ui,sans-serif;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:0 12px;background:var(--white);cursor:pointer}
+label.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--ink)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#new{background:var(--ink);color:var(--white)}
+.act:disabled{opacity:.45;cursor:default}
+select:focus-visible,.act:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.rules{margin:18px 0 0;font-size:15px}
+[hidden]{display:none!important}
+@media(max-width:680px){
+  main{grid-template-columns:minmax(0,1fr);gap:18px;align-content:start}
+  aside{display:contents}
+  h1{order:-3;margin:0}#score{order:-2}#frame{order:-1;max-width:none}
+  #score div{display:flex;align-items:center;justify-content:space-between;padding:4px 12px}
+  #score b{font-size:32px}#status{margin:0;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){.disc{transition:none}.disc.new{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div id="frame"><div id="board" role="group" aria-label="Reversi board"></div></div>
+  <aside>
+    <h1>Reversi</h1>
+    <div id="score">
+      <div class="b"><span id="nameB">Black</span><b id="cntB">2</b></div>
+      <div class="w"><span id="nameW">White</span><b id="cntW">2</b></div>
+    </div>
+    <p id="status" role="status"></p>
+    <div>
+      <div class="acts"><button class="act" id="undo">Undo</button><button class="act" id="new">New game</button></div>
+      <label for="play">Players</label>
+      <select id="play">
+        <option value="1">You play black</option>
+        <option value="-1">You play white</option>
+        <option value="0">Two players</option>
+      </select>
+      <div id="levelBox"><label for="level">Computer level</label>
+      <select id="level"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option></select></div>
+      <label class="check"><input type="checkbox" id="hints"> Show legal moves</label>
+      <p class="rules">Place a disc so it traps a line of your opponent's discs between two of yours, and they flip. With no legal move you pass. Most discs at the end wins.</p>
+    </div>
+  </aside>
+</main>
+<script>
+// Rules and computer player. A board is 64 cells: 1 black, -1 white, 0 empty.
+const Reversi = (() => {
+  // For each cell, the lines of cells running outward in the 8 directions
+  const RAYS = Array.from({length: 64}, (_, i) => {
+    const rays = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const ray = [];
+      for (let r = (i >> 3) + dr, c = (i & 7) + dc; r >= 0 && r < 8 && c >= 0 && c < 8; r += dr, c += dc) ray.push(r * 8 + c);
+      if (ray.length > 1) rays.push(ray);
+    }
+    return rays;
+  });
+  const WEIGHT = [
+    100, -20, 10,  5,  5, 10, -20, 100,
+    -20, -50, -2, -2, -2, -2, -50, -20,
+     10,  -2,  1,  1,  1,  1,  -2,  10,
+      5,  -2,  1,  0,  0,  1,  -2,   5,
+      5,  -2,  1,  0,  0,  1,  -2,   5,
+     10,  -2,  1,  1,  1,  1,  -2,  10,
+    -20, -50, -2, -2, -2, -2, -50, -20,
+    100, -20, 10,  5,  5, 10, -20, 100];
+  const ORDER = [...Array(64).keys()].sort((a, b) => WEIGHT[b] - WEIGHT[a]);
+  const NEXT_TO_CORNER = [[0, 1, 8, 9], [7, 6, 15, 14], [56, 57, 48, 49], [63, 62, 55, 54]];
+
+  function start() {
+    const b = new Int8Array(64);
+    b[27] = b[36] = -1;
+    b[28] = b[35] = 1;
+    return b;
+  }
+
+  function flips(b, p, i) {
+    const out = [];
+    if (b[i]) return out;
+    for (const ray of RAYS[i]) {
+      let n = 0;
+      while (n < ray.length && b[ray[n]] === -p) n++;
+      if (n && n < ray.length && b[ray[n]] === p) for (let k = 0; k < n; k++) out.push(ray[k]);
+    }
+    return out;
+  }
+
+  const moves = (b, p) => ORDER.filter(i => !b[i] && flips(b, p, i).length);
+
+  function place(b, p, i) {
+    const next = b.slice();
+    next[i] = p;
+    for (const f of flips(b, p, i)) next[f] = p;
+    return next;
+  }
+
+  const diff = b => b.reduce((sum, v) => sum + v, 0);
+
+  function evaluate(b, p, mine, theirs) {
+    let score = 0;
+    for (let i = 0; i < 64; i++) score += WEIGHT[i] * b[i];
+    // Squares beside a corner are only dangerous while that corner is empty
+    for (const [corner, ...near] of NEXT_TO_CORNER) if (b[corner]) for (const i of near) score -= WEIGHT[i] * b[i];
+    return score * p + 8 * (mine - theirs);
+  }
+
+  function search(b, p, depth, alpha, beta, deadline) {
+    if (performance.now() > deadline) throw 'timeout';
+    const own = moves(b, p);
+    if (!own.length || !depth) {
+      const other = moves(b, -p).length;
+      if (!own.length && !other) return diff(b) * p * 10000;
+      if (!depth) return evaluate(b, p, own.length, other);
+      return -search(b, -p, depth, -beta, -alpha, deadline);
+    }
+    for (const i of own) {
+      const score = -search(place(b, p, i), -p, depth - 1, -beta, -alpha, deadline);
+      if (score >= beta) return score;
+      if (score > alpha) alpha = score;
+    }
+    return alpha;
+  }
+
+  function choose(b, p, level, ms = 700) {
+    let list = moves(b, p);
+    if (level === 0) {
+      // Easy: takes corners it sees, otherwise plays at random
+      return WEIGHT[list[0]] === 100 ? list[0] : list[Math.floor(Math.random() * list.length)];
+    }
+    const empties = b.filter(v => !v).length;
+    const maxDepth = level === 1 ? Math.min(3, empties) : empties;
+    const deadline = level === 1 ? Infinity : performance.now() + ms;
+    let best = list[0];
+    for (let depth = 1; depth <= maxDepth; depth++) {
+      try {
+        let alpha = -Infinity;
+        for (const i of list) {
+          const score = -search(place(b, p, i), -p, depth - 1, -Infinity, -alpha, deadline);
+          if (score > alpha) { alpha = score; best = i; }
+        }
+      } catch (e) { if (e !== 'timeout') throw e; break; }
+      list = [best, ...list.filter(i => i !== best)];
+    }
+    return list[0];
+  }
+
+  // Replays a move list. Passes are implied: the turn returns to whoever can move.
+  function replay(list) {
+    let board = start(), turn = 1, passed = 0, legal = moves(board, 1);
+    const turns = [1];
+    for (const i of list) {
+      if (!legal.includes(i)) break;
+      board = place(board, turn, i);
+      turn = -turn; passed = 0;
+      legal = moves(board, turn);
+      if (!legal.length) {
+        legal = moves(board, -turn);
+        if (legal.length) { passed = turn; turn = -turn; } else turn = 0;
+      }
+      turns.push(turn);
+    }
+    return {board, turn, passed, legal, turns};
+  }
+
+  return {start, flips, moves, place, choose, replay, diff};
+})();
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const KEY = 'reversi';
+  const name = p => p === 1 ? 'Black' : 'White';
+  let state = {list: [], play: 1, level: 1, hints: true};
+  let pos, timer, focus = 19;
+
+  $('board').innerHTML = Array.from({length: 64}, () => '<button type="button"></button>').join('');
+  const cells = [...$('board').children];
+
+  const undoTo = () => {
+    let n = state.list.length - 1;
+    if (state.play) while (n >= 0 && pos.turns[n] !== state.play) n--;
+    return n;
+  };
+
+  function statusText() {
+    const {board, turn, passed} = pos, me = state.play;
+    if (!turn) {
+      const d = Reversi.diff(board);
+      if (!d) return 'Game over. It’s a draw.';
+      const winner = Math.sign(d), by = ` by ${Math.abs(d)} discs.`;
+      return 'Game over. ' + (me ? (winner === me ? 'You win' : 'Computer wins') : name(winner) + ' wins') + by;
+    }
+    const pass = !passed ? '' : me ? (passed === me ? 'You have no legal move. ' : 'Computer has to pass. ') : name(passed) + ' has to pass. ';
+    return pass + (!me ? name(turn) + ' to move.' : turn === me ? 'Your move.' : 'Computer is thinking…');
+  }
+
+  function render() {
+    clearTimeout(timer);
+    pos = Reversi.replay(state.list);
+    const {board, turn, legal} = pos;
+    const mine = turn && (!state.play || turn === state.play);
+    const last = state.list[state.list.length - 1];
+    cells.forEach((cell, i) => {
+      const v = board[i];
+      let disc = cell.firstChild;
+      if (!v && disc) disc.remove();
+      if (v && !disc) {
+        disc = document.createElement('span');
+        disc.innerHTML = '<i></i><i></i>';
+        cell.append(disc);
+        disc.className = 'disc new';
+      }
+      if (v) disc.classList.toggle('w', v < 0);
+      const canPlay = mine && legal.includes(i);
+      cell.className = (canPlay ? 'legal ' : '') + (i === last ? 'last' : '');
+      cell.tabIndex = i === focus ? 0 : -1;
+      cell.setAttribute('aria-label', 'abcdefgh'[i & 7] + ((i >> 3) + 1) + ' ' + (v ? name(v).toLowerCase() : canPlay ? 'legal move' : 'empty'));
+    });
+    $('board').classList.toggle('hints', state.hints);
+    $('cntB').textContent = board.filter(v => v === 1).length;
+    $('cntW').textContent = board.filter(v => v === -1).length;
+    $('nameB').textContent = !state.play ? 'Black' : state.play === 1 ? 'You' : 'Computer';
+    $('nameW').textContent = !state.play ? 'White' : state.play === -1 ? 'You' : 'Computer';
+    document.querySelector('#score .b').classList.toggle('turn', turn === 1);
+    document.querySelector('#score .w').classList.toggle('turn', turn === -1);
+    $('status').textContent = statusText();
+    $('undo').disabled = undoTo() < 0;
+    $('play').value = state.play;
+    $('level').value = state.level;
+    $('hints').checked = state.hints;
+    $('levelBox').hidden = !state.play;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    // Wait for the flips to finish before the computer replies
+    if (turn && !mine) timer = setTimeout(() => {
+      state.list.push(Reversi.choose(board, turn, state.level));
+      render();
+    }, 650);
+  }
+
+  $('board').addEventListener('click', e => {
+    const i = cells.indexOf(e.target.closest('button'));
+    if (i < 0) return;
+    focus = i;
+    if (cells[i].classList.contains('legal')) state.list.push(i);
+    else return;
+    render();
+  });
+  $('board').addEventListener('keydown', e => {
+    const step = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[e.key];
+    const i = cells.indexOf(document.activeElement);
+    if (!step || i < 0) return;
+    e.preventDefault();
+    const r = (i >> 3) + step[0], c = (i & 7) + step[1];
+    if (r < 0 || r > 7 || c < 0 || c > 7) return;
+    cells[i].tabIndex = -1;
+    focus = r * 8 + c;
+    cells[focus].tabIndex = 0;
+    cells[focus].focus();
+  });
+  $('undo').onclick = () => { state.list.length = undoTo(); render(); };
+  $('new').onclick = () => { state.list = []; render(); };
+  $('play').onchange = e => { state.play = +e.target.value; render(); };
+  $('level').onchange = e => { state.level = +e.target.value; render(); };
+  $('hints').onchange = e => { state.hints = e.target.checked; render(); };
+
+  const boot = data => {
+    let saved = data && data.list ? data : null;
+    try { saved = saved || JSON.parse(localStorage.getItem(KEY)); } catch {}
+    if (saved && Array.isArray(saved.list)) state = {...state, ...saved};
+    render();
+  };
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => state);
+  if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+}
+</script>
+</body>
+</html>
