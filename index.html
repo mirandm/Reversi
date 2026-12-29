@@ -23,11 +23,12 @@ h1{font:800 clamp(32px,4.4vw,50px)/1.05 Unbounded,Rubik,sans-serif;margin:0 0 18
 
 #frame{width:100%;max-width:calc(100vh - 40px);margin:auto;background:linear-gradient(150deg,#4a3038,#1d0d13 35%,#0e0508);border-radius:24px;padding:clamp(9px,1.8vw,20px);box-shadow:inset 0 1px 0 #ffffff59,inset 0 -2px 0 #000,0 24px 50px -12px #000000b3}
 #board{display:grid;aspect-ratio:1;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));border-radius:10px;overflow:hidden;touch-action:manipulation;box-shadow:0 0 0 2px #03261d;
-  background:radial-gradient(circle at 25% 25%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 75% 25%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 25% 75%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 75% 75%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 35% 20%,#1cb487,#0b7f60 50%,#055041)}
+  background:radial-gradient(circle at 25% 25%,#03261d 0 2.5px,transparent 3px),radial-gradient(circle at 75% 25%,#03261d 0 2.5px,transparent 3px),radial-gradient(circle at 25% 75%,#03261d 0 2.5px,transparent 3px),radial-gradient(circle at 75% 75%,#03261d 0 2.5px,transparent 3px),radial-gradient(circle at 35% 20%,#1cb487,#0b7f60 50%,#055041)}
 #board button{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 0 0 .75px #03261d;position:relative;-webkit-tap-highlight-color:transparent}
 #board button.legal{cursor:pointer}
 #board button:focus-visible{outline:3px solid var(--white);outline-offset:-3px;z-index:1}
-#board.hints .legal::before{content:"";position:absolute;inset:33%;border-radius:50%;border:2px solid #ffffffa6;background:#ffffff26}
+#board.hints .legal::before{content:"";position:absolute;inset:25%;border-radius:50%;border:2px solid #150b10;background:#150b1059}
+#board.hints.whiteTurn .legal::before{border-color:#fff8ee;background:#fff8ee59}
 @media(hover:hover){#board .legal:hover{background:#ffffff2e}}
 .disc{position:absolute;inset:8%}
 .disc i{position:absolute;inset:0;border-radius:50%}
@@ -294,6 +295,7 @@ const Reversi = (() => {
       cell.setAttribute('aria-label', 'abcdefgh'[i & 7] + ((i >> 3) + 1) + ' ' + (v ? name(v).toLowerCase() : canPlay ? 'legal move' : 'empty'));
     });
     $('board').classList.toggle('hints', state.hints);
+    $('board').classList.toggle('whiteTurn', turn === -1);
     $('board').classList.toggle('over', !turn);
     const black = board.filter(v => v === 1).length, white = board.filter(v => v === -1).length;
     $('cntB').textContent = black;
