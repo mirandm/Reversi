@@ -3,62 +3,82 @@
 <head>
 <meta charset="utf-8">
 <title>Reversi</title>
-<meta name="claude:search" content="Playable Reversi (Othello) board game. Place black or white discs on an 8 by 8 green board to flip the opponent's discs, against the computer at three levels or with two players on one screen. Bold yellow page with score, legal move hints, undo and new game.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6c338">
+<meta name="claude:search" content="Playable Reversi (Othello) board game. Place black or white discs on an 8 by 8 green board to flip the opponent's discs, against the computer at three levels or with two players on one screen. Glossy discs on an emerald board over a deep red and orange backdrop, with score, legal move hints, undo and new game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#350b1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reversi">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&family=Unbounded:wght@800&display=swap">
 <style>
-:root{--table:#f6c338;--ink:#17150f;--felt:#0c7d4d;--line:#075435;--red:#e2341d;--white:#fffdf5}
+:root{--top:#350b1a;--ink:#1a0a10;--white:#fff8ee;--hot:#ff6a3d;--glass:#ffffff1f;--edge:#ffffff40}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;color-scheme:light;background:var(--table);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-main{max-width:1160px;min-height:100vh;margin:auto;padding:20px max(16px,3vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:clamp(20px,4vw,56px);align-items:center}
-h1{font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1.05;margin:0 0 16px}
+html{background:var(--top)}
+body{margin:0;min-height:100vh;color-scheme:dark;background:radial-gradient(circle at 105% 96%,#ff6a3d 0 9%,transparent 9.2%),radial-gradient(circle at 105% 96%,#b8272f 0 32%,transparent 32.2%),radial-gradient(circle at 105% 96%,#96202e 0 54%,transparent 54.2%),linear-gradient(165deg,var(--top),#7c1730 75%);color:var(--white);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1160px;min-height:100vh;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,3vw,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:clamp(20px,4vw,56px);align-items:center}
+h1{font:800 clamp(32px,4.4vw,50px)/1.05 Unbounded,Rubik,sans-serif;margin:0 0 18px}
 
-#frame{width:100%;max-width:calc(100vh - 40px);margin:auto;background:var(--ink);border-radius:18px;padding:clamp(8px,1.8vw,20px);box-shadow:0 10px 0 #b98a14}
-#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;background:var(--line);border:2px solid var(--line);touch-action:manipulation}
-#board button{aspect-ratio:1;border:0;border-radius:0;padding:9%;background:var(--felt);position:relative;display:block;width:100%;perspective:300px;-webkit-tap-highlight-color:transparent}
+#frame{width:100%;max-width:calc(100vh - 40px);margin:auto;background:linear-gradient(150deg,#4a3038,#1d0d13 35%,#0e0508);border-radius:24px;padding:clamp(9px,1.8vw,20px);box-shadow:inset 0 1px 0 #ffffff59,inset 0 -2px 0 #000,0 24px 50px -12px #000000b3}
+#board{display:grid;aspect-ratio:1;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));border-radius:10px;overflow:hidden;touch-action:manipulation;box-shadow:0 0 0 2px #03261d;
+  background:radial-gradient(circle at 25% 25%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 75% 25%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 25% 75%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 75% 75%,#03261d 0 4px,transparent 4.5px),radial-gradient(circle at 35% 20%,#1cb487,#0b7f60 50%,#055041)}
+#board button{appearance:none;-webkit-appearance:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 0 0 .75px #03261d;position:relative;-webkit-tap-highlight-color:transparent}
 #board button.legal{cursor:pointer}
-#board button:focus-visible{outline:4px solid var(--table);outline-offset:-4px;z-index:1}
-#board.hints .legal::before{content:"";position:absolute;inset:38%;border-radius:50%;background:#ffffff80}
-@media(hover:hover){#board .legal:hover{background:#12945d}}
-.disc{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .45s}
-.disc.w{transform:rotateY(180deg)}
-.disc i{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 35% 28%,#55524a,#1b1914 60%);box-shadow:0 3px 0 #00000059}
-.disc i+i{transform:rotateY(180deg);background:radial-gradient(circle at 35% 28%,#fff,#e9e4d3 75%)}
-.disc.new{animation:drop .22s ease-out}
-@keyframes drop{from{scale:1.35;opacity:0}}
-#board .last::after{content:"";position:absolute;inset:41%;border-radius:50%;background:var(--red)}
+#board button:focus-visible{outline:3px solid var(--white);outline-offset:-3px;z-index:1}
+#board.hints .legal::before{content:"";position:absolute;inset:33%;border-radius:50%;border:2px solid #ffffffa6;background:#ffffff26}
+@media(hover:hover){#board .legal:hover{background:#ffffff2e}}
+.disc{position:absolute;inset:8%}
+.disc i{position:absolute;inset:0;border-radius:50%}
+.disc i+i{opacity:0;transition:opacity 0s calc(var(--d,0s) + .22s)}
+.disc.w i+i{opacity:1}
+/* Two identical animations, so that consecutive flips each restart */
+.disc.flipA{animation:flipA .44s ease-in-out var(--d)}
+.disc.flipB{animation:flipB .44s ease-in-out var(--d)}
+@keyframes flipA{50%{transform:scale(0,1.12)}}
+@keyframes flipB{50%{transform:scale(0,1.12)}}
+.disc i,.chip.b{background:radial-gradient(circle at 34% 24%,#8b7a82,#3a2b32 26%,#150b10 66%);box-shadow:inset 0 0 0 1px #ffffff24,0 3px 5px #00000080}
+.disc i+i,.chip.w{background:radial-gradient(circle at 34% 24%,#fff,#fbf1e3 45%,#d3c2ae);box-shadow:inset 0 0 0 1px #ffffffb3,0 3px 5px #00000066}
+.disc.new{animation:drop .3s cubic-bezier(.3,1.5,.6,1)}
+@keyframes drop{from{scale:1.6;opacity:0}}
+#board .last::after{content:"";position:absolute;inset:41%;border-radius:50%;background:var(--hot);box-shadow:0 0 8px var(--hot)}
+#board.over .win .disc i{animation:hop .6s ease-in-out var(--h) 2}
+@keyframes hop{50%{translate:0 -22%;scale:1.08}}
 
 #score{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#score div{border-radius:14px;padding:10px 14px;border:4px solid transparent}
-#score .b{background:var(--ink);color:var(--white)}
-#score .w{background:var(--white)}
-#score .turn{border-color:var(--red)}
-#score b{display:block;font-size:46px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+#score div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;border-radius:16px;padding:10px 14px;background:#1a0a1080;border:2px solid #ffffff26;transition:border-color .3s}
+#score .turn{border-color:var(--hot);background:#1a0a10cc}
+#score div>span:nth-child(2){font-size:14px;grid-column:1/-1;grid-row:1}
+.chip{width:30px;height:30px;border-radius:50%}
+#score b{font:800 34px/1.2 Unbounded,Rubik,sans-serif;font-variant-numeric:tabular-nums}
+#share{grid-column:1/-1;height:8px;border-radius:4px;background:var(--white);overflow:hidden}
+#share i{display:block;height:100%;width:50%;background:var(--ink);border-right:2px solid var(--hot);transition:width .6s}
 #status{font-size:18px;font-weight:500;min-height:3em;margin:14px 0 8px}
-label{display:block;font-weight:500;margin-top:10px}
-select,.act{width:100%;min-height:44px;font:500 16px Rubik,system-ui,sans-serif;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:0 12px;background:var(--white);cursor:pointer}
-label.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-.check input{width:20px;height:20px;accent-color:var(--ink)}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-#new{background:var(--ink);color:var(--white)}
-.act:disabled{opacity:.45;cursor:default}
-select:focus-visible,.act:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.rules{margin:18px 0 0;font-size:15px}
+.pair,.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair{margin-top:12px}
+.pair label{display:block;font-size:14px;margin-bottom:4px}
+select,.act{appearance:none;-webkit-appearance:none;width:100%;height:46px;margin:0;font:500 16px Rubik,system-ui,sans-serif;color:var(--white);border:1px solid var(--edge);border-radius:14px;padding:0 12px;background:#1a0a1099;cursor:pointer}
+select{padding-right:28px;text-overflow:ellipsis;background:#1a0a1099 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff8ee' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+option{color:var(--white);background:var(--ink)}
+#new{background:var(--white);color:var(--ink);border-color:var(--white)}
+.act:active{scale:.97}
+.act:disabled{color:#fff8ee80;cursor:default;scale:1}
+label.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--hot)}
+select:focus-visible,.act:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.rules{margin:8px 0 0;font-size:15px;text-shadow:0 1px 3px #350b1a}
 [hidden]{display:none!important}
 @media(max-width:680px){
-  main{grid-template-columns:minmax(0,1fr);gap:18px;align-content:start}
+  main{grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
   aside{display:contents}
-  h1{order:-3;margin:0}#score{order:-2}#frame{order:-1;max-width:none}
-  #score div{display:flex;align-items:center;justify-content:space-between;padding:4px 12px}
-  #score b{font-size:32px}#status{margin:0;min-height:0}
+  h1{order:-3;margin:0;font-size:28px}#score{order:-2}#frame{order:-1;max-width:none;border-radius:20px}
+  #score div{grid-template-columns:auto 1fr auto;padding:8px 12px}
+  #score div>span:nth-child(2){grid-column:2;grid-row:1}
+  .chip{width:24px;height:24px}#score b{font-size:24px}
+  #status{margin:0;min-height:0}
 }
-@media(prefers-reduced-motion:reduce){.disc{transition:none}.disc.new{animation:none}}
+@media(prefers-reduced-motion:reduce){.disc i+i,#share i{transition:none}.disc,.disc i,#board.over .win .disc i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -67,20 +87,21 @@ select:focus-visible,.act:focus-visible,input:focus-visible{outline:3px solid va
   <aside>
     <h1>Reversi</h1>
     <div id="score">
-      <div class="b"><span id="nameB">Black</span><b id="cntB">2</b></div>
-      <div class="w"><span id="nameW">White</span><b id="cntW">2</b></div>
+      <div class="b"><span class="chip b"></span><span id="nameB">Black</span><b id="cntB">2</b></div>
+      <div class="w"><span class="chip w"></span><span id="nameW">White</span><b id="cntW">2</b></div>
+      <p id="share" style="margin:0" aria-hidden="true"><i></i></p>
     </div>
     <p id="status" role="status"></p>
     <div>
       <div class="acts"><button class="act" id="undo">Undo</button><button class="act" id="new">New game</button></div>
-      <label for="play">Players</label>
+      <div class="pair"><div><label for="play">Players</label>
       <select id="play">
         <option value="1">You play black</option>
         <option value="-1">You play white</option>
         <option value="0">Two players</option>
-      </select>
+      </select></div>
       <div id="levelBox"><label for="level">Computer level</label>
-      <select id="level"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option></select></div>
+      <select id="level"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option></select></div></div>
       <label class="check"><input type="checkbox" id="hints"> Show legal moves</label>
       <p class="rules">Place a disc so it traps a line of your opponent's discs between two of yours, and they flip. With no legal move you pass. Most discs at the end wins.</p>
     </div>
@@ -245,25 +266,39 @@ const Reversi = (() => {
     const {board, turn, legal} = pos;
     const mine = turn && (!state.play || turn === state.play);
     const last = state.list[state.list.length - 1];
+    const winner = Math.sign(Reversi.diff(board));
     cells.forEach((cell, i) => {
       const v = board[i];
       let disc = cell.firstChild;
       if (!v && disc) disc.remove();
-      if (v && !disc) {
+      const fresh = v && !disc;
+      if (fresh) {
         disc = document.createElement('span');
         disc.innerHTML = '<i></i><i></i>';
         cell.append(disc);
         disc.className = 'disc new';
       }
-      if (v) disc.classList.toggle('w', v < 0);
+      if (v) {
+        // Flips spread outward from the disc just played
+        const away = last === undefined ? 0 : Math.max(Math.abs((i >> 3) - (last >> 3)), Math.abs((i & 7) - (last & 7)));
+        disc.style.setProperty('--d', away * 60 + 'ms');
+        disc.style.setProperty('--h', ((i >> 3) + (i & 7)) * 50 + 500 + 'ms');
+        if (disc.classList.contains('w') !== v < 0) {
+          if (!fresh) disc.className = disc.classList.contains('flipA') ? 'disc flipB' : 'disc flipA';
+          disc.classList.toggle('w', v < 0);
+        }
+      }
       const canPlay = mine && legal.includes(i);
-      cell.className = (canPlay ? 'legal ' : '') + (i === last ? 'last' : '');
+      cell.className = (canPlay ? 'legal ' : '') + (i === last ? 'last ' : '') + (!turn && v && v === winner ? 'win' : '');
       cell.tabIndex = i === focus ? 0 : -1;
       cell.setAttribute('aria-label', 'abcdefgh'[i & 7] + ((i >> 3) + 1) + ' ' + (v ? name(v).toLowerCase() : canPlay ? 'legal move' : 'empty'));
     });
     $('board').classList.toggle('hints', state.hints);
-    $('cntB').textContent = board.filter(v => v === 1).length;
-    $('cntW').textContent = board.filter(v => v === -1).length;
+    $('board').classList.toggle('over', !turn);
+    const black = board.filter(v => v === 1).length, white = board.filter(v => v === -1).length;
+    $('cntB').textContent = black;
+    $('cntW').textContent = white;
+    $('share').firstChild.style.width = 100 * black / (black + white) + '%';
     $('nameB').textContent = !state.play ? 'Black' : state.play === 1 ? 'You' : 'Computer';
     $('nameW').textContent = !state.play ? 'White' : state.play === -1 ? 'You' : 'Computer';
     document.querySelector('#score .b').classList.toggle('turn', turn === 1);
@@ -279,7 +314,7 @@ const Reversi = (() => {
     if (turn && !mine) timer = setTimeout(() => {
       state.list.push(Reversi.choose(board, turn, state.level));
       render();
-    }, 650);
+    }, 950);
   }
 
   $('board').addEventListener('click', e => {
